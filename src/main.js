@@ -1,7 +1,8 @@
 import './style.css'
 import { generateGenus } from './genus.js'
 import { generateSpecies } from './species.js'
-import { jsPDF } from 'jspdf'
+import { parseBirthDate } from './birthDate.js'
+import { createStickerPDF } from './sticker.js'
 
 // Get form and result elements
 const form = document.getElementById('bacteria-form');
@@ -29,9 +30,7 @@ form.addEventListener('submit', (e) => {
   const birthDate = document.getElementById('birthDate').value;
   
   // Parse birth date
-  const date = new Date(birthDate);
-  const birthYear = date.getFullYear();
-  const birthMonth = date.getMonth() + 1; // JavaScript months are 0-indexed
+  const { birthYear, birthMonth } = parseBirthDate(birthDate);
   
   // Generate bacteria names
   currentGenus = generateGenus(firstName, birthYear);
@@ -51,49 +50,9 @@ form.addEventListener('submit', (e) => {
   resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
-// Function to generate PDF sticker
+// Function to download the PDF sticker
 function generatePDFSticker() {
-  // Create PDF with exact 3" x 4" dimensions (in points: 1 inch = 72 points)
-  const width = 3 * 72;  // 3 inches = 216 points
-  const height = 4 * 72; // 4 inches = 288 points
-  
-  const pdf = new jsPDF({
-    orientation: 'portrait',
-    unit: 'pt',
-    format: [width, height]
-  });
-
-  // Set background color (light gradient effect using a light color)
-  pdf.setFillColor(245, 247, 250);
-  pdf.rect(0, 0, width, height, 'F');
-
-  // Add border
-  pdf.setDrawColor(102, 126, 234); // #667eea
-  pdf.setLineWidth(3);
-  pdf.rect(5, 5, width - 10, height - 10);
-
-  // Calculate center positions
-  const centerX = width / 2;
-  const centerY = height / 2;
-
-  // Add genus name (top, centered)
-  pdf.setTextColor(102, 126, 234); // #667eea
-  pdf.setFontSize(48);
-  pdf.setFont('helvetica', 'bold');
-  
-  // Get text width to center it
-  const genusWidth = pdf.getTextWidth(currentGenus);
-  pdf.text(currentGenus, centerX - (genusWidth / 2), centerY - 30);
-
-  // Add species name (bottom, centered)
-  pdf.setTextColor(118, 75, 162); // #764ba2
-  pdf.setFontSize(42);
-  pdf.setFont('helvetica', 'bold');
-  
-  const speciesWidth = pdf.getTextWidth(currentSpecies);
-  pdf.text(currentSpecies, centerX - (speciesWidth / 2), centerY + 40);
-
-  // Save the PDF
+  const pdf = createStickerPDF(currentGenus, currentSpecies);
   pdf.save(`${currentGenus}_${currentSpecies}_sticker.pdf`);
 }
 
